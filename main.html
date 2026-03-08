@@ -1,0 +1,1222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>To Diversify or Not to Diversify? — Lo, Weinstock & Zhao (2026)</title>
+<script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.3.0/exceljs.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet"/>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: #c8dcea;
+  color: #1a2e45;
+  font-family: 'IBM Plex Mono', monospace;
+  padding: 28px 22px;
+  min-height: 100vh;
+  position: relative;
+}
+#bg-canvas {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  z-index: 0;
+  pointer-events: none;
+}
+.wrapper { max-width: 1200px; margin: 0 auto; position: relative; z-index: 1; }
+h1 {
+  font-family: 'Outfit', sans-serif;
+  font-size: 30px; color: #0a5a8a; font-weight: 700;
+  letter-spacing: 0.5px; margin-bottom: 6px;
+}
+.subtitle {
+  font-size: 10px; color: #6a8aa8; letter-spacing: 0.5px;
+  padding-bottom: 20px; border-bottom: 1px solid #b0c8dc; margin-bottom: 22px;
+}
+.panel { background:rgba(240,245,250,0.88); border-radius:10px; padding:18px 20px; border:1px solid #b8d0e4; box-shadow: 0 2px 8px rgba(10,60,100,0.07); backdrop-filter: blur(4px); }
+.panel-title { font-size:9.5px; letter-spacing:2px; margin-bottom:16px; }
+.gold  { color: #b86a00; }
+.green { color: #0a7a50; }
+.input-row { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:14px; }
+.fields { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.field label { font-size:8.5px; color:#4a6880; display:block; margin-bottom:4px; }
+.field input {
+  background:#ffffff; border:1px solid #9ab8d0; color:#1a2e45;
+  padding:8px 10px; border-radius:6px; font-size:13px;
+  font-family:'IBM Plex Mono',monospace; width:100%; outline:none;
+  -moz-appearance:textfield; transition:border-color 0.15s;
+  box-shadow: inset 0 1px 3px rgba(10,60,100,0.08);
+}
+.field input::-webkit-inner-spin-button,
+.field input::-webkit-outer-spin-button { -webkit-appearance:none; }
+.field input:focus { border-color:#2a7abf; box-shadow: 0 0 0 2px #c0daf0; }
+#computeBtn {
+  width:100%; padding:13px 0;
+  background:linear-gradient(135deg,#0a5a8a,#1a8ad0);
+  color:#ffffff; border:none; border-radius:8px;
+  font-size:12px; font-family:'IBM Plex Mono',monospace;
+  font-weight:600; cursor:pointer; letter-spacing:2px;
+  transition: background 0.3s, box-shadow 0.3s, transform 0.1s;
+  margin-top:20px;
+  box-shadow: 0 3px 10px rgba(10,90,138,0.3);
+}
+#computeBtn:hover { opacity:0.9; transform:translateY(-1px); }
+#computeBtn:active { transform:translateY(0); }
+#computeBtn.dirty {
+  background: linear-gradient(135deg,#a05000,#e8820a);
+  box-shadow: 0 3px 14px rgba(180,100,0,0.45);
+  animation: pulse-dirty 1.4s ease-in-out infinite;
+}
+#computeBtn.dirty:hover { opacity: 0.92; }
+@keyframes pulse-dirty {
+  0%   { box-shadow: 0 3px 14px rgba(180,100,0,0.45); }
+  50%  { box-shadow: 0 3px 22px rgba(230,130,0,0.75); }
+  100% { box-shadow: 0 3px 14px rgba(180,100,0,0.45); }
+}
+.btn-note { font-size:8px; color:#8aaabf; margin-top:8px; text-align:center; transition: color 0.3s; }
+.btn-note.dirty { color: #c07020; font-weight: 600; }
+#resultsSection { display:none; margin-bottom:14px; }
+#resultsSection.visible { display:block; }
+.section-head { font-size:9.5px; letter-spacing:2px; color:#2a4a68; margin-bottom:14px; font-weight:700; }
+.metrics-grid { display:grid; grid-template-columns:repeat(6,1fr); gap:9px; margin-bottom:16px; }
+.be-grid      { display:grid; grid-template-columns:repeat(6,1fr); gap:9px; }
+.card { background:#ffffff; border-radius:8px; padding:12px 13px; border:1px solid #b8d0e4; box-shadow: 0 1px 4px rgba(10,60,100,0.06); }
+.card-label { font-size:8px; color:#5a7a98; margin-bottom:8px; letter-spacing:0.4px; line-height:1.4; }
+.card-row { display:flex; justify-content:space-between; align-items:flex-end; }
+.cv-blue  { font-size:14px; color:#c0200e; font-weight:600; }
+.cv-green { font-size:14px; color:#0a7a50; font-weight:600; }
+.csub { font-size:7px; color:#8aaabf; margin-top:3px; }
+.be-val  { font-size:15px; color:#0a3a60; font-weight:600; margin-bottom:5px; }
+.be-sub  { font-size:7.5px; color:#5a7a98; margin-top:3px; }
+.be-prop { font-size:7px;   color:#8aaabf; margin-top:2px; }
+.plot-section {
+  background:rgba(240,245,250,0.88); border-radius:10px;
+  padding:18px 20px; border:1px solid #b8d0e4; margin-top:14px;
+  box-shadow: 0 2px 8px rgba(10,60,100,0.07); backdrop-filter: blur(4px);
+}
+.plot-note { font-size:8.5px; color:#5a7a98; margin:4px 0 16px; line-height:1.6; }
+.plots-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+.plot-wrap { background:#ffffff; border-radius:8px; border:1px solid #b8d0e4; padding:12px 10px 6px; box-shadow: 0 1px 4px rgba(10,60,100,0.06); }
+.plot-title { font-size:10px; color:#0a5a8a; margin-bottom:8px; letter-spacing:0.8px; font-weight:600; }
+.plot-div { width:100%; height:360px; }
+#statusMsg { font-size:9px; color:#5a8abf; margin-top:10px; min-height:14px; text-align:center; }
+#downloadBtn {
+  display:none; width:100%; padding:11px 0; margin-top:10px;
+  background: linear-gradient(135deg,#0a7a50,#12b078);
+  color:#ffffff; border:none; border-radius:8px;
+  font-size:11px; font-family:'IBM Plex Mono',monospace;
+  font-weight:600; cursor:pointer; letter-spacing:1.5px;
+  transition:opacity 0.15s, transform 0.1s;
+  box-shadow: 0 3px 10px rgba(10,120,80,0.28);
+}
+#downloadBtn.visible { display:block; }
+#downloadBtn:hover { opacity:0.9; transform:translateY(-1px); }
+#downloadBtn:active { transform:translateY(0); }
+</style>
+</head>
+<body>
+<canvas id="bg-canvas"></canvas>
+<div class="wrapper">
+
+  <h1>To Diversify or Not to Diversify?</h1>
+  <p class="subtitle">When Is a Single Binary Asset Better Than a Portfolio? &nbsp;·&nbsp; Lo, Weinstock &amp; Zhao (2026) — Interactive Calculator</p>
+
+  <!-- INPUTS -->
+  <div class="input-row">
+    <div class="panel" style="display:flex;flex-direction:column;">
+      <div class="panel-title green">&#9670; SINGLE ASSET PARAMETERS</div>
+      <div class="fields">
+        <div class="field"><label>Cost C* ($M)</label>
+          <input type="number" id="Cs" value="1"    step="0.1"  min="0.001"/></div>
+        <div class="field"><label>Payoff if success X* ($M)</label>
+          <input type="number" id="Xs" value="10"   step="1"    min="0.001"/></div>
+        <div class="field"><label>Prob. of success p*</label>
+          <input type="number" id="ps" value="0.20" step="0.01" min="0.001" max="0.999"/></div>
+      </div>
+      <button id="computeBtn" onclick="runAll()">&#9654; &nbsp; COMPUTE METRICS &amp; UPDATE PLOTS</button>
+      <p class="btn-note">Press after changing any parameter to refresh everything.</p>
+      <div id="statusMsg"></div>
+      <button id="downloadBtn" onclick="downloadExcel()">&#8681; &nbsp; DOWNLOAD RESULTS TO EXCEL</button>
+    </div>
+
+    <div class="panel">
+      <div class="panel-title gold">&#9670; PORTFOLIO PARAMETERS</div>
+      <div class="fields">
+        <div class="field"><label>Cost per asset C ($M)</label>
+          <input type="number" id="C"   value="1"    step="0.1"   min="0.001"/></div>
+        <div class="field"><label>Payoff if success X ($M)</label>
+          <input type="number" id="X"   value="10"   step="1"     min="0.001"/></div>
+        <div class="field"><label>Prob. of success p</label>
+          <input type="number" id="p"   value="0.20" step="0.01"  min="0.001" max="0.999"/></div>
+        <div class="field"><label>Pairwise correlation &#961;</label>
+          <input type="number" id="rho" value="0.30" step="0.05"  min="0"     max="0.99"/></div>
+        <div class="field"><label>Number of assets N</label>
+          <input type="number" id="N"   value="10"   step="1"     min="1"     max="200"/></div>
+        <div class="field"><label>Risk-free rate rf</label>
+          <input type="number" id="rf"  value="0.02" step="0.005" min="0"/></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESULTS -->
+  <div id="resultsSection" class="panel">
+    <div class="section-head">
+      &#9670; PERFORMANCE METRICS &nbsp;
+      <span style="color:#c0200e;">&#9632; Single Asset</span>
+      <span style="color:#0a7a50; margin-left:12px;">&#9632; Portfolio</span>
+    </div>
+    <div class="metrics-grid" id="metricsGrid"></div>
+    <div class="section-head" style="margin-top:16px;">
+      &#9670; BREAKEVEN p* VALUES
+      <span style="color:#8aaabf;font-size:8px;letter-spacing:0;margin-left:8px;">
+        &mdash; minimum p* at which single asset matches portfolio on each metric
+      </span>
+    </div>
+    <div class="be-grid" id="beGrid"></div>
+  </div>
+
+  <!-- 3D PLOTS -->
+  <div class="plot-section">
+    <div class="section-head">&#9670; FIGURE 1 &mdash; BREAKEVEN p* SURFACE PLOTS (SHARPE RATIO, EQ. 14)</div>
+    <p class="plot-note">
+      Interactive 3D surfaces replicating Figure 1 of Lo, Weinstock &amp; Zhao (2026).
+      Each surface shows the breakeven p* at which the single asset's Sharpe ratio equals the portfolio's,
+      as two parameters vary. All other parameters are fixed at your inputs above.
+      <strong style="color:#0a5a8a;">Drag to rotate &middot; Scroll to zoom &middot; Hover for exact values.</strong>
+      Axis ranges are set to ensure all cells produce valid (non-null) breakeven values.
+    </p>
+    <div class="plots-grid">
+      <div class="plot-wrap">
+        <div class="plot-title">(a) &nbsp; PoS (p) &amp; Number of Assets (N) &mdash; Sharpe breakeven p*</div>
+        <div class="plot-div" id="plotA"></div>
+      </div>
+      <div class="plot-wrap">
+        <div class="plot-title">(b) &nbsp; Correlation (&#961;) &amp; Number of Assets (N) &mdash; Sharpe breakeven p*</div>
+        <div class="plot-div" id="plotB"></div>
+      </div>
+      <div class="plot-wrap">
+        <div class="plot-title">(c) &nbsp; Correlation (&#961;) &amp; PoS (p) &mdash; Sharpe breakeven p*</div>
+        <div class="plot-div" id="plotC"></div>
+      </div>
+      <div class="plot-wrap">
+        <div class="plot-title">(d) &nbsp; Correlation (&#961;) &amp; Revenue/Cost (X/C) &mdash; Sharpe breakeven p*</div>
+        <div class="plot-div" id="plotD"></div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /wrapper -->
+
+<script>
+/* =====================================================
+   MATH HELPERS
+===================================================== */
+function binomPMF(n, k, p) {
+  if (k < 0 || k > n) return 0;
+  if (p <= 0) return (k === 0) ? 1 : 0;
+  if (p >= 1) return (k === n) ? 1 : 0;
+  var lc = 0;
+  for (var i = 0; i < k; i++) lc += Math.log(n - i) - Math.log(i + 1);
+  return Math.exp(lc + k * Math.log(p) + (n - k) * Math.log(1 - p));
+}
+
+function binomCDF(n, x, p) {
+  var s = 0;
+  for (var k = 0; k <= Math.floor(x); k++) s += binomPMF(n, k, p);
+  return Math.min(1, s);
+}
+
+// A_{N,rho} — Eq. (6)
+function calcAN(N, rho) {
+  return 1.0 / N + ((N - 1.0) / N) * rho;
+}
+
+// Proposition 11, Eq. (14): breakeven p* for equal Sharpe ratios.
+// Key fix: use -sqrt when p < q (portfolio has negative Sharpe),
+//          use +sqrt when p >= q (portfolio has positive Sharpe).
+// This selects the root that satisfies the ORIGINAL (unsquared) equation.
+function sharpeBE(p, N, rho, X, C, Xs, Cs, rf) {
+  if (p <= 0 || p >= 1) return NaN;
+  if (N < 1 || C <= 0 || X <= 0 || Cs <= 0 || Xs <= 0) return NaN;
+
+  var A   = calcAN(N, rho);
+  var q   = C  * (1.0 + rf) / X;    // portfolio benchmark PoS  — Eq. (13)
+  var qs  = Cs * (1.0 + rf) / Xs;   // single asset benchmark   — Eq. (13)
+  var pq  = p - q;
+  var pq2 = pq * pq;
+  var tA  = p * (1.0 - p) * A;
+
+  // Discriminant = (p-q)^4 + 4*q**(1-q*)*p(1-p)*A*(p-q)^2  — inside sqrt of Eq.(14)
+  var disc = pq2 * pq2 + 4.0 * qs * (1.0 - qs) * tA * pq2;
+  if (disc < 0) return NaN;
+
+  var den  = 2.0 * (tA + pq2);
+  if (Math.abs(den) < 1e-15) return NaN;
+
+  // Choose sign: +sqrt gives valid root when SR_p > 0 (p > q),
+  //              -sqrt gives valid root when SR_p < 0 (p < q).
+  var sign = (p >= q) ? 1.0 : -1.0;
+  var res  = (2.0 * qs * tA + pq2 + sign * Math.sqrt(disc)) / den;
+
+  // Must be a valid probability
+  return (res > 0 && res < 1) ? res : NaN;
+}
+
+/* =====================================================
+   INPUT READING
+===================================================== */
+function getP() {
+  function v(id) {
+    var val = parseFloat(document.getElementById(id).value);
+    return isNaN(val) ? 0 : val;
+  }
+  return {
+    C:   v("C"),
+    X:   v("X"),
+    p:   v("p"),
+    rho: v("rho"),
+    N:   Math.max(1, Math.round(v("N"))),
+    rf:  v("rf"),
+    Cs:  v("Cs"),
+    Xs:  v("Xs"),
+    ps:  v("ps")
+  };
+}
+
+function fmt(val, pct, dp) {
+  dp = (dp === undefined) ? 4 : dp;
+  if (val === null || val === undefined || (typeof val === 'number' && (isNaN(val) || !isFinite(val)))) return "N/A";
+  return pct ? (val * 100).toFixed(2) + "%" : val.toFixed(dp);
+}
+
+/* =====================================================
+   GLOBAL STATE (populated by runAll, used by Excel export)
+===================================================== */
+var _lastParams  = null;
+var _lastMetrics = null;
+var _lastGraphs  = null;   // {A,B,C,D} each = {xVals,yVals,zRows,xLabel,yLabel,title}
+
+/* =====================================================
+   COMPUTE METRICS
+===================================================== */
+function computeMetrics(pr) {
+  var C=pr.C, X=pr.X, p=pr.p, rho=pr.rho, N=pr.N, rf=pr.rf;
+  var Cs=pr.Cs, Xs=pr.Xs, ps=pr.ps;
+  var A = calcAN(N, rho);
+
+  // -- Portfolio: Props 1-6 --
+  var ERp   = X * p / C - 1.0;
+  var SDRp  = (X / C) * Math.sqrt(p * (1.0 - p) * A);
+  var SRp   = (SDRp > 1e-12) ? (ERp - rf) / SDRp : NaN;
+  var SkewP = (p > 0 && p < 1) ? (1.0 - 2.0*p) / Math.sqrt(p*(1.0-p)) : NaN;
+  var KurtP = (p > 0 && p < 1) ? (1.0 - 3.0*p + 3.0*p*p) / (p*(1.0-p)) : NaN;
+  var LossP = binomCDF(N, Math.ceil(N*C/X) - 1, p);
+
+  // -- Single asset: Props 1-6 --
+  var ERs   = Xs * ps / Cs - 1.0;
+  var SDRs  = (ps > 0 && ps < 1) ? (Xs/Cs) * Math.sqrt(ps*(1.0-ps)) : NaN;
+  var SRs   = (SDRs && SDRs > 1e-12) ? (ERs - rf) / SDRs : NaN;
+  var SkewS = (ps > 0 && ps < 1) ? (1.0 - 2.0*ps) / Math.sqrt(ps*(1.0-ps)) : NaN;
+  var KurtS = (ps > 0 && ps < 1) ? (1.0 - 3.0*ps + 3.0*ps*ps) / (ps*(1.0-ps)) : NaN;
+  var LossS = 1.0 - ps;
+
+  // -- Breakeven p* values --
+  var beER  = p * (X/C) / (Xs/Cs);
+  var sdInner = 4.0 * p*(1.0-p) * (X/C)/(Xs/Cs) * A;
+  var sdDisc  = 1.0 - sdInner;
+  var beSD_lo = (sdDisc >= 0) ? (0.5 - 0.5*Math.sqrt(sdDisc)) : NaN;
+  var beSD_hi = (sdDisc >= 0) ? (0.5 + 0.5*Math.sqrt(sdDisc)) : NaN;
+  var beSR = sharpeBE(p, N, rho, X, C, Xs, Cs, rf);
+  var thresh = Math.ceil(N * C / X);
+  var beLoss = 0;
+  for (var k = thresh; k <= N; k++) beLoss += binomPMF(N, k, p);
+  var sp = SkewP;
+  var beSkew = (!isNaN(sp)) ? (0.5 - sp/(2.0*Math.sqrt(4.0 + sp*sp))) : NaN;
+
+  // -- Save to global --
+  _lastMetrics = {
+    ERp:ERp, SDRp:SDRp, SRp:SRp, SkewP:SkewP, KurtP:KurtP, LossP:LossP,
+    ERs:ERs, SDRs:SDRs, SRs:SRs, SkewS:SkewS, KurtS:KurtS, LossS:LossS,
+    beER:beER, beSD_lo:beSD_lo, beSD_hi:beSD_hi, beSR:beSR, beLoss:beLoss, beSkew:beSkew
+  };
+
+  // -- Render --
+  document.getElementById("metricsGrid").innerHTML =
+    mc("Expected Return",  fmt(ERp,true),  fmt(ERs,true),  "Prop. 1") +
+    mc("Std. Deviation",   fmt(SDRp,true), fmt(SDRs,true), "Prop. 2") +
+    mc("Sharpe Ratio",     fmt(SRp),       fmt(SRs),       "Prop. 3") +
+    mc("Skewness",         fmt(SkewP),     fmt(SkewS),     "Prop. 4") +
+    mc("Kurtosis",         fmt(KurtP),     fmt(KurtS),     "Prop. 5") +
+    mc("Loss Probability", fmt(LossP,true),fmt(LossS,true),"Prop. 6");
+
+  document.getElementById("beGrid").innerHTML =
+    bc("Expected Return",    fmt(beER),    "9  / Eq.(11)",  "Equal E[R]") +
+    bc("Std. Dev. (&minus;)",fmt(beSD_lo), "10 / Eq.(12)",  "Equal &sigma; &mdash; lower") +
+    bc("Std. Dev. (+)",      fmt(beSD_hi), "10 / Eq.(12)",  "Equal &sigma; &mdash; upper") +
+    bc("Sharpe Ratio",       fmt(beSR),    "11 / Eq.(14)",  "Equal Sharpe ratio") +
+    bc("Loss Probability",   fmt(beLoss),  "14 / Eq.(18)",  "Equal P(R &lt; 0)") +
+    bc("Skewness",           fmt(beSkew),  "12 / Eq.(16)",  "Equal skewness");
+
+  document.getElementById("resultsSection").classList.add("visible");
+}
+
+function mc(label, pv, sv, eq) {
+  return '<div class="card">' +
+    '<div class="card-label">' + label + ' <span style="color:#8aaabf;">' + eq + '</span></div>' +
+    '<div class="card-row">' +
+      '<div><div class="cv-blue">' + sv + '</div><div class="csub">single asset</div></div>' +
+      '<div style="text-align:right"><div class="cv-green">' + pv + '</div><div class="csub">portfolio</div></div>' +
+    '</div></div>';
+}
+function bc(label, val, eq, sub) {
+  return '<div class="card">' +
+    '<div class="card-label">' + label + '</div>' +
+    '<div class="be-val">' + val + '</div>' +
+    '<div class="be-sub">' + sub + '</div>' +
+    '<div class="be-prop">Prop. ' + eq + '</div>' +
+    '</div>';
+}
+
+/* =====================================================
+   3-D SURFACE PLOTS
+===================================================== */
+var COLORSCALE = [
+  [0.00, "#0f1e40"], [0.12, "#0d3a6e"], [0.25, "#0a5f8a"],
+  [0.40, "#0d8c8a"], [0.55, "#2ab574"], [0.70, "#8fd44e"],
+  [0.85, "#f5c518"], [1.00, "#f57d18"]
+];
+
+var CAMERA = { eye: {x:1.55, y:-1.55, z:1.15} };
+
+function makeLayout(xTitle, yTitle) {
+  var axCfg = function(title) {
+    return {
+      title: title,
+      gridcolor: "#b8cfe8", zerolinecolor: "#8aaac8",
+      backgroundcolor: "#e8f0f8",
+      tickfont:  {color:"#3a5878", size:9,  family:"IBM Plex Mono"},
+      titlefont: {color:"#0a5a8a", size:11, family:"IBM Plex Mono"}
+    };
+  };
+  return {
+    paper_bgcolor: "#ffffff",
+    scene: {
+      bgcolor: "#eaf2f9",
+      xaxis: axCfg(xTitle),
+      yaxis: axCfg(yTitle),
+      zaxis: axCfg("Breakeven p*"),
+      camera: CAMERA,
+      aspectratio: {x:1, y:1, z:0.8}
+    },
+    margin: {l:0, r:0, t:10, b:10},
+    font: {family:"IBM Plex Mono", color:"#1a2e45"}
+  };
+}
+
+function makeSurface(xVals, yVals, zRows, xTitle, yTitle) {
+  return [{
+    type: "surface",
+    x: xVals, y: yVals, z: zRows,
+    colorscale: COLORSCALE,
+    showscale: true,
+    colorbar: {
+      tickfont:  {color:"#3a5878", size:8,  family:"IBM Plex Mono"},
+      title:     {text:"p*",  font:{color:"#0a5a8a", size:9, family:"IBM Plex Mono"}},
+      len: 0.7, thickness: 12
+    },
+    hovertemplate: xTitle + ": %{x:.3f}<br>" + yTitle + ": %{y:.3f}<br>Breakeven p*: %{z:.4f}<extra></extra>"
+  }];
+}
+
+// Build z-matrix: row i = yVals[i], col j = xVals[j]
+function buildZ(xVals, yVals, fn) {
+  var rows = [];
+  for (var i = 0; i < yVals.length; i++) {
+    var row = [];
+    for (var j = 0; j < xVals.length; j++) {
+      var v = fn(xVals[j], yVals[i]);
+      row.push((isNaN(v) || !isFinite(v)) ? null : v);
+    }
+    rows.push(row);
+  }
+  return rows;
+}
+
+function linspace(lo, hi, n) {
+  var arr = [];
+  for (var i = 0; i < n; i++) arr.push(lo + (hi - lo) * i / (n - 1));
+  return arr;
+}
+function intspace(lo, hi) {
+  var arr = [];
+  for (var i = lo; i <= hi; i++) arr.push(i);
+  return arr;
+}
+
+// Count valid (non-null) entries in a z-matrix
+function countValid(zRows) {
+  var cnt = 0;
+  for (var i = 0; i < zRows.length; i++)
+    for (var j = 0; j < zRows[i].length; j++)
+      if (zRows[i][j] !== null) cnt++;
+  return cnt;
+}
+
+function renderPlots(pr) {
+  var C=pr.C, X=pr.X, p=pr.p, rho=pr.rho, N=pr.N, rf=pr.rf, Cs=pr.Cs, Xs=pr.Xs;
+  var status = document.getElementById("statusMsg");
+
+  // -------------------------------------------------------
+  // Axis grids — chosen so all cells are valid (no nulls)
+  // -------------------------------------------------------
+  // q = C*(1+rf)/X  (portfolio benchmark PoS)
+  var q  = C*(1+rf)/X;
+  var qs = Cs*(1+rf)/Xs;
+
+  // For panels where p varies on an axis, we need p above q (for +sqrt root)
+  // Start p slightly above q to guarantee valid values
+  var p_lo = Math.max(q + 0.01, 0.01);
+  var p_hi = Math.min(p_lo + 0.25, 0.98);
+
+  // For X/C axis in panel D, we need X/C large enough that
+  // q_portfolio = C*(1+rf)/(XC*C) = (1+rf)/XC < p_fixed
+  // => XC > (1+rf)/p
+  var XC_lo = Math.max(Math.ceil((1+rf)/p) + 2, 10);
+  var XC_hi = Math.max(XC_lo + 160, 200);
+
+  var pGrid   = linspace(p_lo,   p_hi,  20);       // panel A x-axis, panel C y-axis
+  var NGrid   = intspace(2, 20);                     // panel A y-axis, panel B y-axis
+  var rhoGrid = linspace(0.0, 0.90, 20);             // panel B/C/D x-axis
+  var XCGrid  = linspace(XC_lo, XC_hi, 20);          // panel D y-axis (X/C of portfolio)
+
+  // -------------------------------------------------------
+  // Data functions (rho and other fixed params from inputs)
+  // -------------------------------------------------------
+  // (a) x = p (PoS), y = N  — fix rho, X, C, Xs, Cs, rf from inputs
+  var zA = buildZ(pGrid, NGrid, function(xv, yv) {
+    return sharpeBE(xv, yv, rho, X, C, Xs, Cs, rf);
+  });
+
+  // (b) x = rho, y = N  — fix p, X, C, Xs, Cs, rf from inputs
+  var zB = buildZ(rhoGrid, NGrid, function(xv, yv) {
+    return sharpeBE(p, yv, xv, X, C, Xs, Cs, rf);
+  });
+
+  // (c) x = rho, y = p  — fix N, X, C, Xs, Cs, rf from inputs
+  var zC = buildZ(rhoGrid, pGrid, function(xv, yv) {
+    return sharpeBE(yv, N, xv, X, C, Xs, Cs, rf);
+  });
+
+  // (d) x = rho, y = X/C  — vary portfolio revenue/cost (X = yv*C), fix p, N, Xs, Cs, rf
+  var zD = buildZ(rhoGrid, XCGrid, function(xv, yv) {
+    return sharpeBE(p, N, xv, yv * C, C, Xs, Cs, rf);
+  });
+
+  var vA=countValid(zA), vB=countValid(zB), vC=countValid(zC), vD=countValid(zD);
+  status.textContent = "Valid cells: A=" + vA + " B=" + vB + " C=" + vC + " D=" + vD +
+    " | p-range=[" + p_lo.toFixed(3) + "," + p_hi.toFixed(3) + "] q=" + q.toFixed(4);
+
+  // -------------------------------------------------------
+  // Save graph data for Excel export
+  // -------------------------------------------------------
+  _lastGraphs = {
+    A: { xVals:pGrid,   yVals:NGrid,   zRows:zA, xLabel:"PoS (p)",         yLabel:"N",         title:"(a) PoS (p) vs N" },
+    B: { xVals:rhoGrid, yVals:NGrid,   zRows:zB, xLabel:"Correlation rho", yLabel:"N",         title:"(b) Correlation vs N" },
+    C: { xVals:rhoGrid, yVals:pGrid,   zRows:zC, xLabel:"Correlation rho", yLabel:"PoS (p)",   title:"(c) Correlation vs PoS (p)" },
+    D: { xVals:rhoGrid, yVals:XCGrid,  zRows:zD, xLabel:"Correlation rho", yLabel:"X/C ratio", title:"(d) Correlation vs X/C" }
+  };
+
+  var cfg = {responsive:true, displaylogo:false};
+
+  // Plot A
+  try {
+    Plotly.react("plotA",
+      makeSurface(pGrid, NGrid, zA, "PoS (p)", "N"),
+      makeLayout("PoS (p)", "N"), cfg);
+  } catch(e) { console.error("plotA failed:", e); }
+
+  // Plot B
+  try {
+    Plotly.react("plotB",
+      makeSurface(rhoGrid, NGrid, zB, "Correlation (rho)", "N"),
+      makeLayout("Correlation (rho)", "N"), cfg);
+  } catch(e) { console.error("plotB failed:", e); }
+
+  // Plot C
+  try {
+    Plotly.react("plotC",
+      makeSurface(rhoGrid, pGrid, zC, "Correlation (rho)", "PoS (p)"),
+      makeLayout("Correlation (rho)", "PoS (p)"), cfg);
+  } catch(e) { console.error("plotC failed:", e); }
+
+  // Plot D
+  try {
+    Plotly.react("plotD",
+      makeSurface(rhoGrid, XCGrid, zD, "Correlation (rho)", "X/C"),
+      makeLayout("Correlation (rho)", "X/C"), cfg);
+  } catch(e) { console.error("plotD failed:", e); }
+}
+
+/* =====================================================
+   DIRTY STATE — button turns amber when inputs change
+===================================================== */
+function markDirty() {
+  var btn  = document.getElementById("computeBtn");
+  var note = document.querySelector(".btn-note");
+  btn.classList.add("dirty");
+  note.classList.add("dirty");
+  note.textContent = "Parameters changed — press to refresh outputs.";
+}
+
+function markClean() {
+  var btn  = document.getElementById("computeBtn");
+  var note = document.querySelector(".btn-note");
+  btn.classList.remove("dirty");
+  note.classList.remove("dirty");
+  note.textContent = "Press after changing any parameter to refresh everything.";
+}
+
+/* =====================================================
+   ENTRY POINT
+===================================================== */
+function runAll() {
+  markClean();
+  var pr = getP();
+  _lastParams = pr;
+  computeMetrics(pr);
+  renderPlots(pr);
+  document.getElementById("downloadBtn").classList.add("visible");
+}
+
+window.addEventListener("load", function() {
+  // Attach dirty listener to every input
+  var inputs = document.querySelectorAll("input[type=number]");
+  for (var i = 0; i < inputs.length; i++) {
+    inputs[i].addEventListener("input", markDirty);
+  }
+  runAll();
+});
+
+/* =====================================================
+   EXCEL EXPORT  (ExcelJS + Plotly.toImage)
+===================================================== */
+function safeNum(v) {
+  return (v === null || v === undefined ||
+    (typeof v === 'number' && (isNaN(v) || !isFinite(v)))) ? "N/A" : v;
+}
+
+// Style helpers
+function hdrCell(ws, ref, text, bgArgb) {
+  var c = ws.getCell(ref);
+  c.value = text;
+  c.font  = { bold: true, color: { argb: "FFFFFFFF" }, size: 11 };
+  c.fill  = { type: "pattern", pattern: "solid", fgColor: { argb: bgArgb || "FF0A5A8A" } };
+  c.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
+}
+function subHdr(ws, ref, text, bgArgb) {
+  var c = ws.getCell(ref);
+  c.value = text;
+  c.font  = { bold: true, color: { argb: "FFFFFFFF" }, size: 10 };
+  c.fill  = { type: "pattern", pattern: "solid", fgColor: { argb: bgArgb || "FF1A5A8A" } };
+  c.alignment = { horizontal: "left", vertical: "middle" };
+}
+function boldCell(ws, ref, text) {
+  var c = ws.getCell(ref);
+  c.value = text;
+  c.font  = { bold: true, size: 10 };
+}
+function numCell(ws, ref, val) {
+  var c = ws.getCell(ref);
+  c.value = (val === "N/A") ? val : (typeof val === "number" ? val : parseFloat(val));
+  c.numFmt = '0.0000';
+  c.alignment = { horizontal: "right" };
+}
+function altRow(ws, rowNum, cols) {
+  if (rowNum % 2 === 0) {
+    for (var col = 1; col <= cols; col++) {
+      var cell = ws.getRow(rowNum).getCell(col);
+      cell.fill = { type:"pattern", pattern:"solid", fgColor:{ argb:"FFF0F5FA" } };
+    }
+  }
+}
+
+async function downloadExcel() {
+  if (!_lastParams || !_lastMetrics || !_lastGraphs) {
+    alert("Please press Compute Metrics first.");
+    return;
+  }
+
+  // Show a loading indicator
+  var btn = document.getElementById("downloadBtn");
+  var origText = btn.innerHTML;
+  btn.innerHTML = "&#8987; &nbsp; GENERATING EXCEL...";
+  btn.disabled = true;
+
+  try {
+    var pr = _lastParams, m = _lastMetrics;
+    var wb = new ExcelJS.Workbook();
+    wb.creator   = "Lo, Weinstock & Zhao (2026) Calculator";
+    wb.created   = new Date();
+
+    // ── Capture all 4 Plotly charts as JPEG base64 ───────────
+    var plotIds = ["plotA", "plotB", "plotC", "plotD"];
+    var images  = {};
+    for (var pi = 0; pi < plotIds.length; pi++) {
+      var dataUrl = await Plotly.toImage(plotIds[pi], {
+        format: "jpeg", width: 900, height: 560
+      });
+      images[plotIds[pi]] = dataUrl.split(",")[1]; // strip data:image/jpeg;base64,
+    }
+
+    // ╔══════════════════════════════════════════════════════╗
+    // ║  SHEET 1: Input Parameters                           ║
+    // ╚══════════════════════════════════════════════════════╝
+    var wsIn = wb.addWorksheet("Input Parameters");
+    wsIn.columns = [
+      { width: 30 }, { width: 14 }, { width: 16 }
+    ];
+    // Title
+    wsIn.mergeCells("A1:C1");
+    hdrCell(wsIn, "A1", "INPUT PARAMETERS — Lo, Weinstock & Zhao (2026)", "FF0A3A60");
+    wsIn.getRow(1).height = 24;
+
+    wsIn.addRow([]);
+
+    // Single Asset block
+    wsIn.mergeCells("A3:C3");
+    subHdr(wsIn, "A3", "  SINGLE ASSET PARAMETERS", "FFC0200E");
+    wsIn.getRow(3).height = 18;
+    [["Parameter","Symbol","Value"],
+     ["Cost","C* ($M)", pr.Cs],
+     ["Payoff if success","X* ($M)", pr.Xs],
+     ["Prob. of success","p*", pr.ps]
+    ].forEach(function(row, i) {
+      var r = wsIn.addRow(row);
+      if (i === 0) { r.eachCell(function(c) { c.font = { bold:true }; }); }
+      else { altRow(wsIn, r.number, 3); }
+    });
+
+    wsIn.addRow([]);
+
+    // Portfolio block
+    wsIn.mergeCells("A9:C9");
+    subHdr(wsIn, "A9", "  PORTFOLIO PARAMETERS", "FF0A7A50");
+    wsIn.getRow(9).height = 18;
+    [["Parameter","Symbol","Value"],
+     ["Cost per asset","C ($M)", pr.C],
+     ["Payoff if success","X ($M)", pr.X],
+     ["Prob. of success","p", pr.p],
+     ["Pairwise correlation","rho", pr.rho],
+     ["Number of assets","N", pr.N],
+     ["Risk-free rate","rf", pr.rf]
+    ].forEach(function(row, i) {
+      var r = wsIn.addRow(row);
+      if (i === 0) { r.eachCell(function(c) { c.font = { bold:true }; }); }
+      else { altRow(wsIn, r.number, 3); }
+    });
+
+    // ╔══════════════════════════════════════════════════════╗
+    // ║  SHEET 2: Performance Metrics                        ║
+    // ╚══════════════════════════════════════════════════════╝
+    var wsM = wb.addWorksheet("Performance Metrics");
+    wsM.columns = [{ width:24 }, { width:14 }, { width:18 }, { width:18 }];
+
+    wsM.mergeCells("A1:D1");
+    hdrCell(wsM, "A1", "PERFORMANCE METRICS — Lo, Weinstock & Zhao (2026)", "FF0A3A60");
+    wsM.getRow(1).height = 24;
+    wsM.addRow([]);
+
+    var mHdr = wsM.addRow(["Metric", "Proposition", "Single Asset", "Portfolio"]);
+    mHdr.eachCell(function(c) {
+      c.font = { bold:true, color:{ argb:"FFFFFFFF" } };
+      c.fill = { type:"pattern", pattern:"solid", fgColor:{ argb:"FF2A4A68" } };
+      c.alignment = { horizontal:"center" };
+    });
+
+    var mRows = [
+      ["Expected Return",  "Prop. 1", m.ERs,   m.ERp],
+      ["Std. Deviation",   "Prop. 2", m.SDRs,  m.SDRp],
+      ["Sharpe Ratio",     "Prop. 3", m.SRs,   m.SRp],
+      ["Skewness",         "Prop. 4", m.SkewS, m.SkewP],
+      ["Kurtosis",         "Prop. 5", m.KurtS, m.KurtP],
+      ["Loss Probability", "Prop. 6", m.LossS, m.LossP],
+    ];
+    mRows.forEach(function(row, i) {
+      var r = wsM.addRow([row[0], row[1], safeNum(row[2]), safeNum(row[3])]);
+      if (i % 2 === 0) {
+        r.eachCell(function(c) {
+          c.fill = { type:"pattern", pattern:"solid", fgColor:{ argb:"FFF0F5FA" } };
+        });
+      }
+      // Colour-code the value columns
+      var scell = r.getCell(3);
+      scell.font = { color:{ argb:"FFC0200E" }, bold:true };
+      scell.numFmt = '0.0000';
+      var pcell = r.getCell(4);
+      pcell.font = { color:{ argb:"FF0A7A50" }, bold:true };
+      pcell.numFmt = '0.0000';
+    });
+
+    // ╔══════════════════════════════════════════════════════╗
+    // ║  SHEET 3: Breakeven p* Values                        ║
+    // ╚══════════════════════════════════════════════════════╝
+    var wsBE = wb.addWorksheet("Breakeven p-star");
+    wsBE.columns = [{ width:26 }, { width:14 }, { width:12 }, { width:18 }];
+
+    wsBE.mergeCells("A1:D1");
+    hdrCell(wsBE, "A1", "BREAKEVEN p* VALUES — Lo, Weinstock & Zhao (2026)", "FF0A3A60");
+    wsBE.getRow(1).height = 24;
+    wsBE.mergeCells("A2:D2");
+    var descCell = wsBE.getCell("A2");
+    descCell.value = "Minimum p* at which single asset matches portfolio on each metric";
+    descCell.font  = { italic: true, color:{ argb:"FF3A5878" } };
+    wsBE.addRow([]);
+
+    var beHdr = wsBE.addRow(["Metric", "Proposition", "Equation", "Breakeven p*"]);
+    beHdr.eachCell(function(c) {
+      c.font = { bold:true, color:{ argb:"FFFFFFFF" } };
+      c.fill = { type:"pattern", pattern:"solid", fgColor:{ argb:"FF2A4A68" } };
+      c.alignment = { horizontal:"center" };
+    });
+
+    var beRows = [
+      ["Expected Return",   "Prop. 9",  "Eq. (11)", m.beER],
+      ["Std. Dev. (lower)", "Prop. 10", "Eq. (12)", m.beSD_lo],
+      ["Std. Dev. (upper)", "Prop. 10", "Eq. (12)", m.beSD_hi],
+      ["Sharpe Ratio",      "Prop. 11", "Eq. (14)", m.beSR],
+      ["Loss Probability",  "Prop. 14", "Eq. (18)", m.beLoss],
+      ["Skewness",          "Prop. 12", "Eq. (16)", m.beSkew],
+    ];
+    beRows.forEach(function(row, i) {
+      var r = wsBE.addRow([row[0], row[1], row[2], safeNum(row[3])]);
+      if (i % 2 === 0) {
+        r.eachCell(function(c) {
+          c.fill = { type:"pattern", pattern:"solid", fgColor:{ argb:"FFF0F5FA" } };
+        });
+      }
+      r.getCell(4).font   = { bold:true, color:{ argb:"FF0A3A60" } };
+      r.getCell(4).numFmt = '0.0000';
+    });
+
+    // ╔══════════════════════════════════════════════════════╗
+    // ║  SHEETS 4–7: Graph Data + Embedded JPEG              ║
+    // ╚══════════════════════════════════════════════════════╝
+    var graphMeta = [
+      { key:"A", pid:"plotA", title:"(a) PoS (p) vs Number of Assets (N)" },
+      { key:"B", pid:"plotB", title:"(b) Correlation (rho) vs Number of Assets (N)" },
+      { key:"C", pid:"plotC", title:"(c) Correlation (rho) vs PoS (p)" },
+      { key:"D", pid:"plotD", title:"(d) Correlation (rho) vs Revenue/Cost (X/C)" },
+    ];
+
+    graphMeta.forEach(function(gm) {
+      var g  = _lastGraphs[gm.key];
+      var ws = wb.addWorksheet("Graph " + gm.key);
+
+      // Dynamic column widths
+      var colW = [{ width: 14 }];
+      for (var jj = 0; jj < g.xVals.length; jj++) colW.push({ width: 9 });
+      ws.columns = colW;
+
+      // Title rows
+      ws.mergeCells(1, 1, 1, g.xVals.length + 1);
+      hdrCell(ws, "A1", "BREAKEVEN p* — " + gm.title, "FF0A3A60");
+      ws.getRow(1).height = 20;
+
+      ws.mergeCells(2, 1, 2, g.xVals.length + 1);
+      var paramCell = ws.getCell("A2");
+      paramCell.value = "Fixed: C=" + pr.C + ", X=" + pr.X + ", p=" + pr.p +
+        ", rho=" + pr.rho + ", N=" + pr.N + ", rf=" + pr.rf +
+        ", C*=" + pr.Cs + ", X*=" + pr.Xs;
+      paramCell.font  = { italic:true, size:9, color:{ argb:"FF3A5878" } };
+      ws.addRow([]);
+
+      // Column header row  (blank + x-axis values)
+      var xHdrRow = [g.yLabel + " \\ " + g.xLabel].concat(
+        g.xVals.map(function(v) { return Math.round(v * 10000) / 10000; })
+      );
+      var xHdr = ws.addRow(xHdrRow);
+      xHdr.eachCell(function(c, idx) {
+        c.font  = { bold:true, color:{ argb:"FFFFFFFF" } };
+        c.fill  = { type:"pattern", pattern:"solid", fgColor:{ argb:"FF2A4A68" } };
+        c.alignment = { horizontal: idx === 1 ? "left" : "center" };
+        if (idx > 1) c.numFmt = "0.000";
+      });
+
+      // Data rows
+      for (var i = 0; i < g.yVals.length; i++) {
+        var rowData = [Math.round(g.yVals[i] * 10000) / 10000];
+        for (var j = 0; j < g.xVals.length; j++) {
+          var v = g.zRows[i][j];
+          rowData.push((v === null) ? "N/A" : v);
+        }
+        var dataRow = ws.addRow(rowData);
+        // Alternating row bg
+        if (i % 2 === 0) {
+          dataRow.eachCell(function(c) {
+            c.fill = { type:"pattern", pattern:"solid", fgColor:{ argb:"FFF0F5FA" } };
+          });
+        }
+        dataRow.getCell(1).font = { bold:true };
+        dataRow.getCell(1).numFmt = "0.000";
+        for (var j2 = 2; j2 <= g.xVals.length + 1; j2++) {
+          var dc = dataRow.getCell(j2);
+          if (dc.value !== "N/A") dc.numFmt = "0.0000";
+        }
+      }
+
+      // Spacer rows before image
+      var dataEndRow = 4 + g.yVals.length;  // rows 1(title)+1(params)+1(blank)+1(hdr)+yVals
+      ws.addRow([]);
+      ws.addRow([]);
+
+      var imgStartRow = dataEndRow + 2;  // 0-indexed for ExcelJS tl.row
+      var imgId = wb.addImage({
+        base64:    images[gm.pid],
+        extension: "jpeg",
+      });
+      ws.addImage(imgId, {
+        tl: { col: 0, row: imgStartRow },
+        ext: { width: 900, height: 560 }
+      });
+
+      // Make enough rows so image doesn't get clipped
+      for (var ex = 0; ex < 30; ex++) ws.addRow([]);
+    });
+
+    // ── Trigger download ──────────────────────────────────
+    var buffer = await wb.xlsx.writeBuffer();
+    var blob   = new Blob([buffer], {
+      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    });
+    var url  = URL.createObjectURL(blob);
+    var link = document.createElement("a");
+    var ts   = new Date();
+    var stamp = ts.getFullYear() + "-" +
+      String(ts.getMonth()+1).padStart(2,"0") + "-" +
+      String(ts.getDate()).padStart(2,"0");
+    link.href     = url;
+    link.download = "diversify-calculator-" + stamp + ".xlsx";
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+
+  } catch(err) {
+    console.error("Excel export error:", err);
+    alert("Export failed: " + err.message);
+  } finally {
+    btn.innerHTML = origText;
+    btn.disabled  = false;
+  }
+}
+
+/* =====================================================
+   BACKGROUND CANVAS — Portfolio Network + Binary Rain
+   Evokes: diversification graph, binary assets, deep-tech
+===================================================== */
+(function() {
+
+  var canvas = document.getElementById("bg-canvas");
+  var ctx    = canvas.getContext("2d");
+  var W, H, dpr;
+
+  // ── Palette (all semi-transparent over light bg) ──────────────
+  var C_NODE_PORT  = "rgba(10,122,80,0.55)";   // portfolio green nodes
+  var C_NODE_SING  = "rgba(192,32,14,0.50)";   // single-asset red nodes
+  var C_EDGE       = "rgba(40,100,160,0.10)";  // connection lines
+  var C_EDGE_ACT   = "rgba(40,100,160,0.32)";  // active pulse edges
+  var C_BIN        = "rgba(30,80,140,0.13)";   // binary rain
+  var C_GRID       = "rgba(30,80,140,0.055)";  // faint grid lines
+  var C_CURVE      = "rgba(10,90,150,0.07)";   // background payoff arcs
+
+  // ── Resize ────────────────────────────────────────────────────
+  function resize() {
+    dpr    = window.devicePixelRatio || 1;
+    W      = window.innerWidth;
+    H      = window.innerHeight;
+    canvas.width  = W * dpr;
+    canvas.height = H * dpr;
+    canvas.style.width  = W + "px";
+    canvas.style.height = H + "px";
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  // ── Network nodes ─────────────────────────────────────────────
+  var PORTFOLIO_COUNT = 18;   // portfolio asset nodes
+  var SINGLE_COUNT    = 4;    // single-asset nodes (larger, prominent)
+  var nodes = [];
+
+  function initNodes() {
+    nodes = [];
+    // Portfolio nodes — scattered across canvas
+    for (var i = 0; i < PORTFOLIO_COUNT; i++) {
+      nodes.push({
+        x:   Math.random() * W,
+        y:   Math.random() * H,
+        vx:  (Math.random() - 0.5) * 0.28,
+        vy:  (Math.random() - 0.5) * 0.28,
+        r:   3 + Math.random() * 3,
+        type: "portfolio",
+        pulse: Math.random() * Math.PI * 2
+      });
+    }
+    // Single-asset nodes — larger, fewer
+    for (var j = 0; j < SINGLE_COUNT; j++) {
+      nodes.push({
+        x:   0.15 * W + Math.random() * 0.7 * W,
+        y:   0.15 * H + Math.random() * 0.7 * H,
+        vx:  (Math.random() - 0.5) * 0.18,
+        vy:  (Math.random() - 0.5) * 0.18,
+        r:   7 + Math.random() * 5,
+        type: "single",
+        pulse: Math.random() * Math.PI * 2
+      });
+    }
+  }
+
+  // ── Binary rain columns ───────────────────────────────────────
+  var COLS      = [];
+  var BIN_CHARS = "01";
+  var COL_SPACING = 44;
+
+  function initCols() {
+    COLS = [];
+    var n = Math.ceil(W / COL_SPACING);
+    for (var i = 0; i < n; i++) {
+      COLS.push({
+        x:    i * COL_SPACING + 18,
+        y:    -Math.random() * H,
+        speed: 0.35 + Math.random() * 0.55,
+        chars: [],
+        len:   6 + Math.floor(Math.random() * 10)
+      });
+      // Pre-fill chars
+      for (var k = 0; k < 20; k++) {
+        COLS[i].chars.push(BIN_CHARS[Math.floor(Math.random() * 2)]);
+      }
+    }
+  }
+
+  // ── Pulse signals along edges ─────────────────────────────────
+  var pulses = [];
+
+  function maybeSendPulse() {
+    if (pulses.length > 12) return;
+    // pick two nearby portfolio nodes
+    var a = Math.floor(Math.random() * PORTFOLIO_COUNT);
+    var b = Math.floor(Math.random() * PORTFOLIO_COUNT);
+    if (a === b) return;
+    var dx = nodes[a].x - nodes[b].x, dy = nodes[a].y - nodes[b].y;
+    if (Math.sqrt(dx*dx + dy*dy) < 220) {
+      pulses.push({ a: a, b: b, t: 0, speed: 0.008 + Math.random() * 0.012 });
+    }
+  }
+
+  // ── Payoff curve arcs (background decoration) ─────────────────
+  var arcs = [];
+  function initArcs() {
+    arcs = [];
+    for (var i = 0; i < 7; i++) {
+      arcs.push({
+        cx: Math.random() * W,
+        cy: H * 0.4 + Math.random() * H * 0.4,
+        rx: 120 + Math.random() * 260,
+        ry: 40  + Math.random() * 100,
+        rot: (Math.random() - 0.5) * 0.6
+      });
+    }
+  }
+
+  // ── Draw ──────────────────────────────────────────────────────
+  var t = 0;
+
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+
+    // 1. Base gradient wash
+    var grad = ctx.createLinearGradient(0, 0, W, H);
+    grad.addColorStop(0,   "#c4d9ea");
+    grad.addColorStop(0.5, "#d4e6f0");
+    grad.addColorStop(1,   "#c0d4e6");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, H);
+
+    // 2. Subtle grid
+    ctx.strokeStyle = C_GRID;
+    ctx.lineWidth   = 0.8;
+    var GRID = 60;
+    for (var gx = 0; gx < W; gx += GRID) {
+      ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke();
+    }
+    for (var gy = 0; gy < H; gy += GRID) {
+      ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke();
+    }
+
+    // 3. Payoff arcs (ellipses, represent binary payoff curves)
+    arcs.forEach(function(a) {
+      ctx.save();
+      ctx.translate(a.cx, a.cy);
+      ctx.rotate(a.rot);
+      ctx.strokeStyle = C_CURVE;
+      ctx.lineWidth   = 1.5;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, a.rx, a.ry, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    });
+
+    // 4. Network edges
+    for (var i = 0; i < nodes.length; i++) {
+      for (var j = i + 1; j < nodes.length; j++) {
+        var dx = nodes[i].x - nodes[j].x;
+        var dy = nodes[i].y - nodes[j].y;
+        var dist = Math.sqrt(dx*dx + dy*dy);
+        var maxD = 200;
+        if (dist < maxD) {
+          var alpha = (1 - dist / maxD) * 0.18;
+          ctx.strokeStyle = "rgba(40,100,160," + alpha.toFixed(3) + ")";
+          ctx.lineWidth   = 0.8;
+          ctx.beginPath();
+          ctx.moveTo(nodes[i].x, nodes[i].y);
+          ctx.lineTo(nodes[j].x, nodes[j].y);
+          ctx.stroke();
+        }
+      }
+    }
+
+    // 5. Pulse signals along edges
+    pulses.forEach(function(p) {
+      var na = nodes[p.a], nb = nodes[p.b];
+      var px = na.x + (nb.x - na.x) * p.t;
+      var py = na.y + (nb.y - na.y) * p.t;
+      // Draw highlighted edge
+      ctx.strokeStyle = C_EDGE_ACT;
+      ctx.lineWidth   = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(na.x, na.y);
+      ctx.lineTo(nb.x, nb.y);
+      ctx.stroke();
+      // Draw moving dot
+      ctx.beginPath();
+      ctx.arc(px, py, 3, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(40,120,200,0.7)";
+      ctx.fill();
+      p.t += p.speed;
+    });
+    // Remove finished pulses
+    pulses = pulses.filter(function(p) { return p.t < 1; });
+
+    // 6. Network nodes
+    nodes.forEach(function(n) {
+      n.pulse += 0.025;
+      var pScale = 1 + 0.12 * Math.sin(n.pulse);
+      var r      = n.r * pScale;
+
+      if (n.type === "portfolio") {
+        // Outer glow ring
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, r + 4, 0, Math.PI * 2);
+        ctx.strokeStyle = "rgba(10,122,80,0.12)";
+        ctx.lineWidth   = 3;
+        ctx.stroke();
+        // Core
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, r, 0, Math.PI * 2);
+        ctx.fillStyle = C_NODE_PORT;
+        ctx.fill();
+        // Inner highlight
+        ctx.beginPath();
+        ctx.arc(n.x - r*0.25, n.y - r*0.25, r * 0.35, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(255,255,255,0.35)";
+        ctx.fill();
+      } else {
+        // Single-asset: diamond shape
+        ctx.save();
+        ctx.translate(n.x, n.y);
+        ctx.rotate(Math.PI / 4 + n.pulse * 0.02);
+        // Outer glow
+        ctx.strokeStyle = "rgba(192,32,14,0.12)";
+        ctx.lineWidth   = 4;
+        ctx.beginPath();
+        var rs = r * 1.5;
+        ctx.rect(-rs, -rs, rs*2, rs*2);
+        ctx.stroke();
+        // Core diamond
+        ctx.fillStyle = C_NODE_SING;
+        ctx.beginPath();
+        ctx.rect(-r, -r, r*2, r*2);
+        ctx.fill();
+        // Inner highlight
+        ctx.fillStyle = "rgba(255,255,255,0.30)";
+        ctx.beginPath();
+        ctx.rect(-r*0.4, -r*0.4, r*0.6, r*0.6);
+        ctx.fill();
+        ctx.restore();
+      }
+    });
+
+    // 7. Binary rain
+    ctx.font = "11px 'IBM Plex Mono', monospace";
+    COLS.forEach(function(col) {
+      for (var k = 0; k < col.len; k++) {
+        var charY = col.y - k * 16;
+        if (charY < 0 || charY > H) continue;
+        // Fade: chars near top of stream are brighter
+        var fade = 1 - k / col.len;
+        ctx.fillStyle = "rgba(30,80,140," + (fade * 0.18).toFixed(3) + ")";
+        ctx.fillText(col.chars[k % col.chars.length], col.x, charY);
+      }
+      col.y += col.speed;
+      if (col.y - col.len * 16 > H) {
+        col.y = -Math.random() * H * 0.5;
+        col.speed = 0.35 + Math.random() * 0.55;
+        // Randomise chars
+        for (var k2 = 0; k2 < col.chars.length; k2++) {
+          col.chars[k2] = BIN_CHARS[Math.floor(Math.random() * 2)];
+        }
+      }
+    });
+
+    t++;
+    if (t % 90 === 0) maybeSendPulse();
+
+    // Update node positions
+    nodes.forEach(function(n) {
+      n.x += n.vx; n.y += n.vy;
+      if (n.x < -20)    { n.x = W + 20; }
+      if (n.x > W + 20) { n.x = -20; }
+      if (n.y < -20)    { n.y = H + 20; }
+      if (n.y > H + 20) { n.y = -20; }
+    });
+
+    requestAnimationFrame(draw);
+  }
+
+  // ── Init & kick off ───────────────────────────────────────────
+  function init() {
+    resize();
+    initNodes();
+    initCols();
+    initArcs();
+    draw();
+  }
+
+  window.addEventListener("resize", function() {
+    resize();
+    initNodes();
+    initCols();
+    initArcs();
+  });
+
+  // Wait for DOM then start
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
+
+})();
+</script>
+</body>
+</html>
